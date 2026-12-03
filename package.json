@@ -12,30 +12,7 @@
     "start": "next start",
     "lint": "next lint",
     "build:studio": "cd packages/studio && npm run build",
-    "setup": "npm install && npm run build:studio",
-    "vite:dev": "vite",
-    "vite:build": "vite build",
-    "electron:build": "vite build && electron-builder --mac",
-    "electron:build:win": "vite build && electron-builder --win",
-    "electron:build:all": "vite build && electron-builder --mac --win"
-  },
-  "build": {
-    "appId": "ai.clabstream.studio",
-    "productName": "Clabstream AI Studio",
-    "copyright": "Copyright © 2025",
-    "directories": { "output": "release" },
-    "afterPack": "./afterPack.js",
-    "files": ["dist/**/*", "electron/**/*"],
-    "mac": {
-      "category": "public.app-category.graphics-design",
-      "icon": "public/banner.png",
-      "gatekeeperAssess": false,
-      "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }]
-    },
-    "win": {
-      "icon": "public/banner.png",
-      "target": [{ "target": "nsis", "arch": ["x64", "arm64"] }]
-    }
+    "setup": "npm install && npm run build:studio"
   },
   "dependencies": {
     "next": "^15.0.0",
@@ -48,13 +25,9 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "autoprefixer": "^10.4.24",
-    "electron": "^33.4.11",
-    "electron-builder": "^25.1.8",
     "eslint": "^9",
     "eslint-config-next": "^15.0.0",
     "postcss": "^8.5.6",
-    "tailwindcss": "^3.4.0",
-    "vite": "^5.4.0",
-    "@tailwindcss/vite": "^4.1.18"
+    "tailwindcss": "^3.4.0"
   }
 }
