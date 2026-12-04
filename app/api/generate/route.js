@@ -1,3 +1,13 @@
+import { t2iModels, t2vModels, i2iModels, i2vModels, v2vModels, lipsyncModels } from "@/packages/studio/src/models.js";
+
+// Only muapi endpoints that the studio's own model list uses can be called.
+const ALLOWED_ENDPOINTS = new Set(
+  [t2iModels, t2vModels, i2iModels, i2vModels, v2vModels, lipsyncModels]
+    .flat()
+    .flatMap((m) => [m.endpoint, m.id])
+    .filter(Boolean)
+);
+
 export async function POST(req) {
   try {
     const body = await req.json();
@@ -12,8 +22,8 @@ export async function POST(req) {
       return Response.json({ error: "Missing endpoint" }, { status: 400 });
     }
 
-    if (!/^[a-zA-Z0-9._/-]+$/.test(endpoint)) {
-      return Response.json({ error: "Invalid endpoint" }, { status: 400 });
+    if (!ALLOWED_ENDPOINTS.has(endpoint)) {
+      return Response.json({ error: "Endpoint not allowed" }, { status: 400 });
     }
 
     const payload = body?.payload && typeof body.payload === "object" ? body.payload : {};

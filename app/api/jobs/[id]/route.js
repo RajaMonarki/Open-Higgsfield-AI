@@ -6,7 +6,10 @@ export async function GET(request, { params }) {
       return Response.json({ error: 'Missing API key' }, { status: 500 });
     }
 
-    const id = params.id;
+    const { id } = await params;
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(id || ''))) {
+      return Response.json({ error: 'Invalid job id' }, { status: 400 });
+    }
 
     const res = await fetch(`https://api.muapi.ai/api/v1/predictions/${id}/result`, {
       headers: {
