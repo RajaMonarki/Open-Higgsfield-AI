@@ -1,3 +1,5 @@
+> **Outdated.** This document describes the original upstream Vite/vanilla-JS app (`src/`, `vite.config.js`), which has been removed. The current app is the Next.js app in `app/` with the React studio in `packages/studio/`; see README.md.
+
 # Open Higgsfield AI: Technical Documentation & Context
 
 This document serves as a comprehensive knowledge base for the Open Higgsfield AI project. It details the architecture, key components, API integration patterns, and state management strategies used in the application.

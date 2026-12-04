@@ -17,14 +17,20 @@ async function pollForResult(requestId, key, maxAttempts = 900, interval = 2000)
             if (!response.ok) {
                 const errText = await response.text();
                 if (response.status >= 500) continue;
-                throw new Error(`Poll Failed: ${response.status} - ${errText.slice(0, 100)}`);
+                const err = new Error(`Poll Failed: ${response.status} - ${errText.slice(0, 100)}`);
+                err.fatal = true;
+                throw err;
             }
             const data = await response.json();
             const status = data.status?.toLowerCase();
             if (status === 'completed' || status === 'succeeded' || status === 'success') return data;
-            if (status === 'failed' || status === 'error') throw new Error(`Generation failed: ${data.error || 'Unknown error'}`);
+            if (status === 'failed' || status === 'error') {
+                const err = new Error(`Generation failed: ${data.error || 'Unknown error'}`);
+                err.fatal = true;
+                throw err;
+            }
         } catch (error) {
-            if (attempt === maxAttempts) throw error;
+            if (error?.fatal || attempt === maxAttempts) throw error;
         }
     }
     throw new Error('Generation timed out after polling.');
@@ -170,83 +176,33 @@ export async function processLipSync(apiKey, params) {
     return submitAndPoll(endpoint, payload, apiKey, params.onRequestId, 900);
 }
 
-export function uploadFile(apiKey, file, onProgress) {
-    if (!apiKey) {
-        return (async () => {
-            if (onProgress) onProgress(15);
-            const formData = new FormData();
-            formData.append('file', file);
+export async function uploadFile(_apiKey, file, onProgress) {
+    // Uploads always go through the server route, which holds the provider key.
+    if (onProgress) onProgress(15);
+    const formData = new FormData();
+    formData.append('file', file);
 
-            const response = await fetch('/api/upload', {
-                method: 'POST',
-                body: formData,
-            });
+    const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+    });
 
-            if (!response.ok) {
-                let detail = response.statusText;
-                try {
-                    const errObj = await response.json();
-                    detail = errObj.error || errObj.detail || detail;
-                } catch (e) {
-                    // fallback to status text
-                }
-                throw new Error(`File upload failed: ${response.status} - ${detail}`);
-            }
-
-            const data = await response.json();
-            const fileUrl = data.url || data.file_url || data.data?.url;
-            if (!fileUrl) throw new Error('No URL returned from file upload');
-            if (onProgress) onProgress(100);
-            return fileUrl;
-        })();
+    if (!response.ok) {
+        let detail = response.statusText;
+        try {
+            const errObj = await response.json();
+            detail = errObj.error || errObj.detail || detail;
+        } catch (e) {
+            // fallback to status text
+        }
+        throw new Error(`File upload failed: ${response.status} - ${detail}`);
     }
 
-    return new Promise((resolve, reject) => {
-        const url = `${BASE_URL}/api/v1/upload_file`;
-        const formData = new FormData();
-        formData.append('file', file);
-
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', url);
-        xhr.setRequestHeader('x-api-key', apiKey);
-
-        if (onProgress) {
-            xhr.upload.onprogress = (event) => {
-                if (event.lengthComputable) {
-                    const percentComplete = Math.round((event.loaded / event.total) * 100);
-                    onProgress(percentComplete);
-                }
-            };
-        }
-
-        xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-                try {
-                    const data = JSON.parse(xhr.responseText);
-                    const fileUrl = data.url || data.file_url || data.data?.url;
-                    if (!fileUrl) {
-                        reject(new Error('No URL returned from file upload'));
-                    } else {
-                        resolve(fileUrl);
-                    }
-                } catch (e) {
-                    reject(new Error('Failed to parse upload response'));
-                }
-            } else {
-                let detail = xhr.statusText;
-                try {
-                    const errObj = JSON.parse(xhr.responseText);
-                    detail = errObj.detail || detail;
-                } catch (e) {
-                    // fallback to statusText
-                }
-                reject(new Error(`File upload failed: ${xhr.status} - ${detail}`));
-            }
-        };
-
-        xhr.onerror = () => reject(new Error('Network error during file upload'));
-        xhr.send(formData);
-    });
+    const data = await response.json();
+    const fileUrl = data.url || data.file_url || data.data?.url;
+    if (!fileUrl) throw new Error('No URL returned from file upload');
+    if (onProgress) onProgress(100);
+    return fileUrl;
 }
 
 export async function getUserBalance(apiKey) {

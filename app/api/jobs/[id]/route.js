@@ -1,4 +1,8 @@
+import { requireOwner } from "@/lib/ownerAuth";
 export async function GET(request, { params }) {
+  const denied = requireOwner(request);
+  if (denied) return denied;
+
   try {
     const apiKey = process.env.MUAPI_API_KEY;
 

@@ -1,14 +1,18 @@
+import { requireOwner } from "@/lib/ownerAuth";
 import { t2iModels, t2vModels, i2iModels, i2vModels, v2vModels, lipsyncModels } from "@/packages/studio/src/models.js";
 
 // Only muapi endpoints that the studio's own model list uses can be called.
 const ALLOWED_ENDPOINTS = new Set(
   [t2iModels, t2vModels, i2iModels, i2vModels, v2vModels, lipsyncModels]
     .flat()
-    .flatMap((m) => [m.endpoint, m.id])
+    .map((m) => m.endpoint || m.id)
     .filter(Boolean)
 );
 
 export async function POST(req) {
+  const denied = requireOwner(req);
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const apiKey = process.env.MUAPI_API_KEY;

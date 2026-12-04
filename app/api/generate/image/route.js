@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/ownerAuth";
 function computeImageDimensions(aspectRatio = "1:1", quality = null, explicitWidth, explicitHeight) {
   const safeExplicitWidth = Number(explicitWidth);
   const safeExplicitHeight = Number(explicitHeight);
@@ -49,6 +50,9 @@ function computeImageDimensions(aspectRatio = "1:1", quality = null, explicitWid
 }
 
 export async function POST(req) {
+  const denied = requireOwner(req);
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const apiKey = process.env.HUGGINGFACE_API_KEY;
